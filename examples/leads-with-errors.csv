@@ -1,0 +1,5 @@
+name,email
+Alex,alex@example.com
+Alex again,alex@example.com
+Invalid,not-an-email
+Taylor,taylor@example.com

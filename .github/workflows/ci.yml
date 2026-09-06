@@ -1,0 +1,40 @@
+name: Verify scheduler
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.6-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: reachinbox_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U test" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7.4.2-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://test:test@localhost:5432/reachinbox_test
+      REDIS_URL: redis://localhost:6379/15
+      ELASTICSEARCH_URL: http://localhost:9200
+      SESSION_SECRET: ci-test-only-secret-not-for-deployment
+      ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+      MIN_DELAY_MS: 50
+      MAX_EMAILS_PER_HOUR: 200
+      RUN_SERVICE_TESTS: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
